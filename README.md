@@ -4,6 +4,29 @@
 
 VIVARA는 사용자의 목표, 습관, 지식을 관리하고 성장을 돕는 AI 인지 엔진입니다. 대화를 기억하고, 패턴을 학습하며, 관계를 시각화하고, 반복 작업을 자동화합니다.
 
+> **포트폴리오 프로젝트** — 1인이 설계·백엔드·프론트엔드·인프라를 모두 맡아 2026년 3월부터 개발했습니다. 상용 서비스가 아니라 설계와 구현 역량을 보여 주기 위해 공개한 저장소입니다.
+
+## 프로젝트 요약
+
+| 항목 | 내용 |
+|------|------|
+| 기간 | 2026.03 ~ 2026.09 (커밋 기준) |
+| 인원 | 1인 (설계 · 백엔드 · 프론트엔드 · 인프라) |
+| 핵심 아이디어 | 흩어진 대화 · 목표 · 습관 · 지식을 하나의 온톨로지 그래프로 연결하고, LLM이 그래프의 관계를 해석해 다음 행동을 제안 |
+| 개발 방식 | 도메인 주도 설계(DDD), 명세 우선(spec → plan → 구현), 테스트 주도 개발, Claude Code 기반 자율 개발 + 품질 게이트 |
+
+## 핵심 설계 결정
+
+| 문제 | 결정 | 이유 |
+|------|------|------|
+| FastAPI가 슬래시 차이로 308 리다이렉트할 때 `Authorization` 헤더가 사라짐 | `redirect_slashes=False` | 리다이렉트 과정에서 인증 정보 유실 방지 |
+| 사용자의 LLM API 키와 Google OAuth 토큰 저장 | Fernet 암호화 후 `users.preferences`에 저장 | DB가 유출돼도 비밀값을 바로 쓸 수 없게 함 |
+| passlib 4.x와 bcrypt 호환 문제 | bcrypt 직접 사용 | 중간 라이브러리 의존 제거 |
+| Supabase pgbouncer가 prepared statement를 유지하지 못함 | `statement_cache_size=0` | 연결 풀러 환경의 쿼리 오류 방지 |
+| 공유 DB에서 테스트끼리 데이터 오염 | SAVEPOINT 기반 테스트 격리 | 테스트 재현성 확보 |
+| LLM이 추출한 지식의 정확도가 제각각 | 신뢰도 ≥0.8 자동 확정, 0.5~0.8 검토 대기, <0.5 폐기 | 허위 정보가 그래프에 쌓이는 것을 막음 |
+| 한 LLM 업체 장애 시 서비스 중단 | Claude / GPT / Gemini 폴백 체인 | 가용성과 비용 조절 |
+
 ## Features
 
 | Feature | Description |
@@ -69,7 +92,9 @@ domain/
 ├── insight/        # Retrospectives, LLM insights
 ├── integration/    # Google Calendar, intent detection
 ├── automation/     # Event-driven rules, pattern detection
-└── knowledge/      # Documents, chunking, RAG
+├── knowledge/      # Documents, chunking, RAG
+├── notification/   # Notifications
+└── ontology/       # Semantic extraction, refinement pipeline, graph reasoning
 ```
 
 ## Tech Stack
@@ -176,11 +201,13 @@ ruff check src/ tests/
 
 ## Project Stats
 
-- **84 commits** on `feature/phase1-mvp`
-- **222 files** (81 backend, 58 frontend, 29 tests, 23 docs)
-- **130+ tests** across all modules
-- **40+ API endpoints**
-- **9 DDD bounded contexts**
+2026년 12월 기준:
+
+- **197 commits** on `feature/phase1-mvp`
+- **337 tracked files**
+- **211 test functions** in 39 test files
+- **~100 API route handlers**
+- **11 DDD bounded contexts**
 
 ## Environment Variables
 
